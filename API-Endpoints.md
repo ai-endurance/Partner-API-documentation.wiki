@@ -1,0 +1,274 @@
+# API Endpoints
+
+Complete reference for all AI Endurance Partner API endpoints.
+
+## Base URL
+
+All endpoints use the base URL: `https://aiendurance.xyz/api/`
+
+## ReDoc Documented Endpoints
+
+These endpoints are fully documented in the ReDoc interface at [https://aiendurance.xyz/admin/](https://aiendurance.xyz/admin/)
+
+### Core Endpoints
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/usercore_partner/` | GET, POST, PATCH | User profile management |
+| `/goal_event_partner/` | GET, POST, PATCH | Goal event configuration |
+| `/prediction_partner/` | GET, POST, PATCH | Performance predictions |
+| `/availability_week_partner/` | GET, POST, PATCH | Weekly training availability |
+| `/availability_day_partner/` | GET, POST, PATCH | Daily training availability |
+| `/training_plan_partner/` | GET, POST, PATCH | Training plan management |
+| `/future_workout_static_partner/` | GET | Future workout details |
+| `/recovery_prediction_partner/` | GET | Recovery predictions |
+
+### Activity Detail Endpoints
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/cycling_activity_detail_partner/` | GET | Cycling activity details |
+| `/running_activity_detail_partner/` | GET | Running activity details |
+| `/swimming_activity_detail_partner/` | GET | Swimming activity details |
+
+### Recovery & Metrics Endpoints
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/recovery_model_partner/` | GET | Recovery model data |
+| `/recovery_metric_partner/` | GET | Recovery metrics |
+| `/notification_partner/` | GET | User notifications |
+
+## Filtering Options
+
+Most GET endpoints support filtering by user or related entity:
+
+### User-based Filtering
+```
+GET /usercore_partner/?user=123
+GET /goal_event_partner/?user=123
+GET /availability_week_partner/?user=123
+GET /training_plan_partner/?user=123
+GET /cycling_activity_detail_partner/?user=123
+GET /running_activity_detail_partner/?user=123
+GET /swimming_activity_detail_partner/?user=123
+GET /recovery_model_partner/?user=123
+GET /recovery_metric_partner/?user=123
+GET /notification_partner/?user=123
+```
+
+### Related Entity Filtering
+```
+GET /prediction_partner/?goal_event=123
+GET /availability_day_partner/?availability_week=123
+GET /future_workout_static_partner/?plan=123
+GET /recovery_prediction_partner/?plan=123
+```
+
+## Undocumented Endpoints
+
+These endpoints are not listed in ReDoc but are available for use:
+
+### FIT File Management
+
+#### `/fit_partner_ping/` (POST)
+
+Submit FIT file metadata for processing:
+
+```json
+{
+  "activity_files": [{
+    "file_type": "FIT",
+    "activity_name": "Morning Run",
+    "priority": 0,
+    "user_id": "user_123",
+    "source": "garmin",
+    "overwrite_mode": false,
+    "start_time_in_seconds": "1234567890",
+    "callback_url": "https://example.com/fit/download/123",
+    "summary_id": "garmin_summary_123"
+  }]
+}
+```
+
+**Priority Levels:**
+- `0`: Bulk import (onboarding)
+- `1`: Single activity (real-time sync)
+
+### Task Management
+
+#### `/task_partner/` (POST)
+
+Execute various tasks for user management:
+
+**Bulk FIT Transfer Complete:**
+```json
+{
+  "bulk_fit_transfer_complete": true,
+  "source": "garmin",
+  "is_initial_import": true,
+  "user_id": "user_123"
+}
+```
+
+**Request New Training Plan:**
+```json
+{
+  "do_find_plan": true,
+  "is_update": false,
+  "user_id": "user_123"
+}
+```
+
+**Re-train ML Model:**
+```json
+{
+  "do_train_model": true,
+  "user_id": "user_123"
+}
+```
+
+**Skip Workout:**
+```json
+{
+  "do_skip_workout": true,
+  "user_id": "user_123",
+  "workout_pk": "workout_456"
+}
+```
+
+**Adaptive Plan Adjustment:**
+```json
+{
+  "do_adapt_plan": true,
+  "user_id": "user_123",
+  "...": "data_json from notification"
+}
+```
+
+**Send Recovery Data:**
+```json
+{
+  "do_receive_recovery_data": true,
+  "calendar_date": "2024-01-15",
+  "utc_offset": "0",
+  "rmssd": "45",
+  "hr_rest": "55",
+  "arm_shoulder_soreness": "2",
+  "core_soreness": "1",
+  "leg_soreness": "3",
+  "user_id": "user_123"
+}
+```
+
+### Workout Generators
+
+#### `/ess_workout/` (POST)
+
+Generate workout by stress score or intensity time:
+
+```json
+{
+  "user_id": null,
+  "act_type": "Ride",
+  "units": "Metric",
+  "zones": {
+    "Endurance": 231,
+    "Tempo": 247,
+    "Threshold": 291,
+    "VO2Max": 356,
+    "Anaerobic": null
+  },
+  "intensity_type": "Tempo",
+  "ess": 180.0,
+  "intensity_time": 1800,
+  "repeats": 2
+}
+```
+
+#### `/gpt_workout/` (POST)
+
+Generate workout using GPT-4:
+
+```json
+{
+  "user_id": null,
+  "act_type": "Ride",
+  "units": "Metric",
+  "zones": {
+    "Endurance": 231,
+    "Tempo": 247,
+    "Threshold": 291,
+    "VO2Max": 356,
+    "Anaerobic": null
+  },
+  "text_array": ["hard tempo workout"],
+  "gptw_history_pk": null
+}
+```
+
+## Response Formats
+
+### Standard Success Response
+```json
+{
+  "id": 12345,
+  "created": "2024-01-15T10:00:00Z",
+  "modified": "2024-01-15T10:00:00Z",
+  ...
+}
+```
+
+### Error Response
+```json
+{
+  "error": "Invalid request",
+  "detail": "Missing required field: user_name"
+}
+```
+
+### Pagination Response
+```json
+{
+  "count": 100,
+  "next": "https://aiendurance.xyz/api/endpoint/?page=2",
+  "previous": null,
+  "results": [...]
+}
+```
+
+## HTTP Methods
+
+- **GET**: Retrieve resources
+- **POST**: Create new resources
+- **PATCH**: Partial update of existing resources
+- **PUT**: Full update of existing resources (rarely used)
+- **DELETE**: Remove resources (restricted)
+
+## Request Headers
+
+Required for all requests:
+```http
+PARTNER-ID: your_partner_id
+Authorization: Bearer your_api_key
+Content-Type: application/json
+```
+
+## Response Headers
+
+Standard response headers:
+```http
+Content-Type: application/json
+X-Request-ID: unique_request_id
+X-Rate-Limit-Remaining: 950
+X-Rate-Limit-Reset: 1234567890
+```
+
+## Best Practices
+
+1. **Use filtering** to reduce payload size
+2. **Cache responses** when appropriate
+3. **Handle pagination** for large result sets
+4. **Implement exponential backoff** for retries
+5. **Log all API interactions** for debugging
+6. **Validate responses** before processing

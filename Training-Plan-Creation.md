@@ -1,0 +1,264 @@
+# Training Plan Creation
+
+This guide covers all required and optional parameters for creating personalized training plans through the AI Endurance Partner API.
+
+## Overview
+
+Training plan creation involves multiple API calls to set up:
+1. User profile
+2. Goal event
+3. Performance predictions
+4. Training availability
+5. Optional zone configurations
+
+## Required Parameters
+
+### 1. User Profile (`/usercore_partner/`)
+
+**Required fields vary by user type:**
+
+#### For Runners and Cyclists
+```json
+{
+  "user_name": "John Doe",
+  "user_type": "Runner",  // or "Cyclist"
+  "birthyear": 1985,
+  "gender": "M",  // or "F"
+  "units": "Metric",  // or "Imperial"
+  "weight_kg": 75,
+  "hours_week": 8,
+  "do_use_running_power": false
+}
+```
+
+#### For Triathletes
+```json
+{
+  "user_name": "Jane Smith",
+  "user_type": "Triathlete",
+  "birthyear": 1990,
+  "gender": "F",
+  "units": "Metric",
+  "weight_kg": 65,
+  "hours_week_tri_ride": 4,
+  "hours_week_tri_run": 3,
+  "hours_week_tri_swim": 2,
+  "do_use_running_power": false
+}
+```
+
+### 2. Goal Event (`/goal_event_partner/`)
+
+```json
+{
+  "event_type": "Marathon",
+  "event_date": "2024-10-15",
+  "user": 12345  // user ID from usercore_partner
+}
+```
+
+### 3. Predictions (`/prediction_partner/`)
+
+```json
+{
+  "discipline": "Ultra Endurance Power",
+  "weight": 0.8,
+  "user": 12345,
+  "goal_event": 678  // goal_event ID
+}
+```
+
+### 4. Weekly Availability (`/availability_week_partner/`)
+
+```json
+{
+  "user": 12345
+}
+```
+
+### 5. Daily Availability (`/availability_day_partner/`)
+
+```json
+{
+  "day_int": 1,  // 1=Monday, 7=Sunday
+  "act_type": "Run",
+  "hours": 2.5,
+  "user": 12345,
+  "availability_week": 901  // availability_week ID
+}
+```
+
+## Optional Parameters
+
+### Training Zones (`/usercore_partner/`)
+
+Zones can be set manually or determined automatically by the system.
+
+#### Cycling and Running Zones (Pace-based)
+```json
+{
+  "zones": {
+    "Ride": {
+      "Endurance": 234.17,
+      "Tempo": 249.38,
+      "Threshold": 285.01,
+      "VO2Max": 338.45,
+      "Anaerobic": null
+    },
+    "Run": {
+      "Endurance": 3.82,  // meters/second
+      "Tempo": 4.03,
+      "Threshold": 4.27,
+      "VO2Max": 4.67,
+      "Anaerobic": null
+    }
+  }
+}
+```
+
+#### Running Power Zones
+```json
+{
+  "zones_run_power": {
+    "Endurance": 234.17,
+    "Tempo": 249.38,
+    "Threshold": 285.01,
+    "VO2Max": 338.45,
+    "Anaerobic": null
+  }
+}
+```
+
+**Note:** 
+- If `do_use_running_power = true` and `can_use_running_power = true`, the system uses `zones_run_power`
+- Otherwise, it uses pace-based zones from `zones["Run"]`
+- Swimming zones are automatically derived from critical swim speed
+
+## Output Parameters
+
+After successful training plan creation, the API returns:
+
+### Key Output Fields
+
+| Field | Description |
+|-------|-------------|
+| `zwift_zip` | Base64 encoded ZIP file with Zwift workouts (.zwo) |
+| `zwift_dfa_ramp_zip` | DFA alpha 1 ramp test for Zwift |
+| `zones` | Calculated training zones |
+| `zones_run_power` | Running power zones (if applicable) |
+| `intensity_distrib_plan` | Intensity distribution for the plan |
+| `can_optimize_endurance_thresholds` | Whether thresholds can be optimized |
+| `can_use_running_power` | Whether running power is available |
+| `critical_swim_speed` | CSS for swimming workouts |
+| `use_good_athletes_<user_type>` | Indicates if generic model was used |
+| `*_<user_type>_cverror_percent` | Prediction error percentages |
+
+## Complete Workflow Example
+
+### Step 1: Create User
+```bash
+curl -X POST https://aiendurance.xyz/api/usercore_partner/ \
+  -H "PARTNER-ID: your_partner_id" \
+  -H "Authorization: Bearer your_api_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "user_name": "Test Athlete",
+    "user_type": "Runner",
+    "birthyear": 1985,
+    "gender": "M",
+    "units": "Metric",
+    "weight_kg": 75,
+    "hours_week": 8,
+    "do_use_running_power": false
+  }'
+```
+
+### Step 2: Set Goal Event
+```bash
+curl -X POST https://aiendurance.xyz/api/goal_event_partner/ \
+  -H "PARTNER-ID: your_partner_id" \
+  -H "Authorization: Bearer your_api_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "event_type": "Marathon",
+    "event_date": "2024-10-15",
+    "user": 12345
+  }'
+```
+
+### Step 3: Configure Predictions
+```bash
+curl -X POST https://aiendurance.xyz/api/prediction_partner/ \
+  -H "PARTNER-ID: your_partner_id" \
+  -H "Authorization: Bearer your_api_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "discipline": "Ultra Endurance Power",
+    "weight": 0.8,
+    "user": 12345,
+    "goal_event": 678
+  }'
+```
+
+### Step 4: Set Weekly Availability
+```bash
+curl -X POST https://aiendurance.xyz/api/availability_week_partner/ \
+  -H "PARTNER-ID: your_partner_id" \
+  -H "Authorization: Bearer your_api_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "user": 12345
+  }'
+```
+
+### Step 5: Set Daily Availability (for each day)
+```bash
+curl -X POST https://aiendurance.xyz/api/availability_day_partner/ \
+  -H "PARTNER-ID: your_partner_id" \
+  -H "Authorization: Bearer your_api_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "day_int": 1,
+    "act_type": "Run",
+    "hours": 2,
+    "user": 12345,
+    "availability_week": 901
+  }'
+```
+
+### Step 6: Trigger Plan Generation
+```bash
+curl -X POST https://aiendurance.xyz/api/task_partner/ \
+  -H "PARTNER-ID: your_partner_id" \
+  -H "Authorization: Bearer your_api_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "do_find_plan": true,
+    "is_update": false,
+    "user_id": "12345"
+  }'
+```
+
+## Zone Calculation
+
+If zones are not provided, the system automatically calculates them based on:
+- User's historical activity data
+- FTP tests for cycling
+- Time trials for running
+- ML model predictions
+
+## Best Practices
+
+1. **Always provide accurate user data** - Age, weight, and training hours significantly impact plan quality
+2. **Set realistic goals** - Event date should allow sufficient training time
+3. **Configure availability accurately** - Daily availability ensures workouts fit the athlete's schedule
+4. **Use running power when available** - Provides more precise training targets
+5. **Monitor zone updates** - Zones should be updated based on performance improvements
+
+## Validation Rules
+
+- `birthyear`: Must be between 1920 and current year - 10
+- `weight_kg`: Must be between 30 and 200
+- `hours_week`: Must be between 1 and 30
+- `event_date`: Must be at least 2 weeks in the future
+- Zone values must be positive numbers in ascending order
