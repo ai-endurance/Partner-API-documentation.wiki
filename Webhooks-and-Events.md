@@ -102,7 +102,7 @@ Content-Type: application/json
 
 **Key fields:**
 - `priority`: Use `1` for individual/real-time activity sync. Use `0` for bulk imports (see [Bulk FIT Import Complete](#bulk-fit-import-complete)).
-- `callback_url`: Either a URL where AI Endurance can download the FIT file, **or** the base64-encoded file content sent inline.
+- `callback_url`: Either a URL where AI Endurance can download the FIT file, **or** the base64-encoded content of the raw .fit binary sent inline (max 50MB). The system auto-detects which format you're using.
 - `summary_id`: Your unique identifier for this activity — it will be echoed back in the webhook so you can correlate the response.
 - `start_time_in_seconds`: Unix timestamp of the activity start time (as a string).
 - `user_id`: The AI Endurance user ID (the `id` returned when you created the user via `/usercore_partner/`).

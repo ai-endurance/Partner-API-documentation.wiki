@@ -91,6 +91,12 @@ Submit FIT file metadata for processing:
 }
 ```
 
+**`callback_url` options:**
+- A download URL: `"callback_url": "https://example.com/fit/download/123"`
+- Base64-encoded .fit binary: `"callback_url": "AGcGBBACAAAAAC4F..."` (max 50MB)
+
+The system auto-detects whether the value is a URL or base64 content.
+
 **Priority Levels:**
 - `0`: Bulk import (onboarding)
 - `1`: Single activity (real-time sync)
