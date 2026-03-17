@@ -54,4 +54,4 @@ For API support and questions, contact markus@aiendurance.com
 
 ## Version
 
-Current API Version: **v2.4**
+Current API Version: **v1.40.1788**

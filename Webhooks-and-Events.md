@@ -4,7 +4,7 @@ AI Endurance sends webhook notifications to your configured endpoint when specif
 
 ## Configuration
 
-Webhooks are sent to your configured `<event_url>` with authentication via the `X-Api-Key` header:
+Webhooks are sent to your configured `event_url` with authentication via the `X-Api-Key` header. Contact AI Endurance to set up your `event_url` and `event_url_key`.
 
 ```http
 POST https://your-domain.com/webhook-endpoint
@@ -15,6 +15,8 @@ Headers:
 
 ## Event Types
 
+All webhook payloads include an `eventId` field. For task-based events (`bulk_fit_transfer_complete`, `do_find_plan`), you can pass your own `event_id` in the task request to `/task_partner/`, and it will be echoed back in the corresponding webhook — this lets you correlate requests with responses.
+
 ### Plan Finding Complete
 
 Sent when training plan generation is finished.
@@ -23,17 +25,21 @@ Sent when training plan generation is finished.
 {
   "eventType": "find_plan_complete",
   "userId": "user_123",
+  "planId": 456,
   "eventId": "evt_abc123"
 }
 ```
 
+**Fields:**
+- `planId`: The ID of the created training plan (or `null` if no plan was found)
+- `eventId`: If you passed an `event_id` in the original `do_find_plan` task request, it will be echoed back here
+
 **When triggered:**
-- After `do_find_plan` task completes
-- When automatic plan generation finishes
+- After `do_find_plan` task completes successfully (the webhook is **not** sent if plan generation fails or is not triggered due to missing data)
 
 **Next steps:**
-- Fetch plan details from `/training_plan_partner/?user=123`
-- Retrieve workouts from `/future_workout_static_partner/?plan=456`
+- Fetch plan details: `GET /training_plan_partner/?user=123`
+- Retrieve workouts: `GET /future_workout_static_partner/?plan=456` (using the `planId` from the webhook)
 
 ### Bulk FIT Import Complete
 
@@ -47,9 +53,12 @@ Sent when bulk activity import finishes processing.
 }
 ```
 
+**Fields:**
+- `eventId`: If you passed an `event_id` in the original `bulk_fit_transfer_complete` task request, it will be echoed back here
+
 **When triggered:**
 - After processing all FIT files with priority=0
-- Following `bulk_fit_transfer_complete` task
+- Following `bulk_fit_transfer_complete` task via `POST /task_partner/`
 
 **Next steps:**
 - Fetch updated activity history
@@ -57,7 +66,50 @@ Sent when bulk activity import finishes processing.
 
 ### Individual FIT File Import Complete
 
-Sent when a single activity file is processed.
+Sent when a single activity file is processed. This is the webhook you receive after submitting a FIT file via the `/fit_partner_ping/` endpoint with `priority: 1`.
+
+#### How to Send a FIT File
+
+When one of your users completes an activity, POST to:
+
+```
+POST https://aiendurance.xyz/api/fit_partner_ping/
+```
+
+**Headers:**
+```http
+PARTNER-ID: your_partner_id
+Authorization: Bearer your_api_key
+Content-Type: application/json
+```
+
+**Request body:**
+```json
+{
+  "activity_files": [{
+    "file_type": "FIT",
+    "activity_name": "Morning Run",
+    "priority": 1,
+    "user_id": "user_123",
+    "source": "garmin",
+    "overwrite_mode": false,
+    "start_time_in_seconds": "1234567890",
+    "callback_url": "https://your-domain.com/fit/download/123",
+    "summary_id": "garmin_summary_789"
+  }]
+}
+```
+
+**Key fields:**
+- `priority`: Use `1` for individual/real-time activity sync. Use `0` for bulk imports (see [Bulk FIT Import Complete](#bulk-fit-import-complete)).
+- `callback_url`: Either a URL where AI Endurance can download the FIT file, **or** the base64-encoded file content sent inline.
+- `summary_id`: Your unique identifier for this activity — it will be echoed back in the webhook so you can correlate the response.
+- `start_time_in_seconds`: Unix timestamp of the activity start time (as a string).
+- `user_id`: The AI Endurance user ID (the `id` returned when you created the user via `/usercore_partner/`).
+
+#### Webhook You Receive
+
+After AI Endurance processes the file, it sends this webhook to your `event_url`:
 
 ```json
 {
@@ -71,15 +123,75 @@ Sent when a single activity file is processed.
 ```
 
 **Fields:**
-- `summaryId`: Original identifier from FIT ping
-- `actType`: "Ride", "Run", or "Swim"
-- `actId`: Activity ID in the corresponding detail endpoint
+- `summaryId`: The `summary_id` you sent in the original `/fit_partner_ping/` request — use this to match the webhook to your original request.
+- `actType`: `"Ride"`, `"Run"`, or `"Swim"`
+- `actId`: The activity ID in AI Endurance — use this to fetch the activity details.
 
-**Next steps:**
-- Fetch activity details based on `actType`:
-  - Ride: `/cycling_activity_detail_partner/`
-  - Run: `/running_activity_detail_partner/`
-  - Swim: `/swimming_activity_detail_partner/`
+#### Fetching the Processed Activity
+
+Once you receive the webhook, fetch the activity details based on `actType`:
+
+| `actType` | Endpoint |
+|-----------|----------|
+| `Ride` | `GET https://aiendurance.xyz/api/cycling_activity_detail_partner/?user=USER_ID` |
+| `Run` | `GET https://aiendurance.xyz/api/running_activity_detail_partner/?user=USER_ID` |
+| `Swim` | `GET https://aiendurance.xyz/api/swimming_activity_detail_partner/?user=USER_ID` |
+
+#### End-to-End Example (Python)
+
+```python
+import requests
+
+PARTNER_ID = "your_partner_id"
+API_KEY = "your_api_key"
+BASE_URL = "https://aiendurance.xyz/api"
+
+headers = {
+    "PARTNER-ID": PARTNER_ID,
+    "Authorization": f"Bearer {API_KEY}",
+    "Content-Type": "application/json",
+}
+
+# Step 1: Send the FIT file when a user completes an activity
+response = requests.post(
+    f"{BASE_URL}/fit_partner_ping/",
+    headers=headers,
+    json={
+        "activity_files": [{
+            "file_type": "FIT",
+            "activity_name": "Morning Run",
+            "priority": 1,
+            "user_id": "user_123",
+            "source": "garmin",
+            "overwrite_mode": False,
+            "start_time_in_seconds": "1700000000",
+            "callback_url": "https://your-domain.com/fit/download/123",
+            "summary_id": "garmin_summary_789"
+        }]
+    },
+)
+
+# Step 2: AI Endurance processes the file and sends a webhook
+# to your event_url with eventType "fit_import_complete"
+
+# Step 3: In your webhook handler, fetch the activity details
+def handle_fit_import_complete(webhook_data):
+    user_id = webhook_data["userId"]
+    act_type = webhook_data["actType"]
+
+    endpoint_map = {
+        "Ride": "cycling_activity_detail_partner",
+        "Run": "running_activity_detail_partner",
+        "Swim": "swimming_activity_detail_partner",
+    }
+
+    response = requests.get(
+        f"{BASE_URL}/{endpoint_map[act_type]}/",
+        headers=headers,
+        params={"user": user_id},
+    )
+    return response.json()
+```
 
 ### Model Training Complete
 
@@ -113,10 +225,13 @@ Sent when a FIT file cannot be processed.
 {
   "eventType": "fit_file_corrupt",
   "userId": "user_123",
-  "summaryId": "garmin_summary_bad",
+  "summaryId": "/path/to/fitfile.fit",
   "eventId": "evt_mno345"
 }
 ```
+
+**Fields:**
+- `summaryId`: The server-side file path of the corrupt FIT file (note: this is the internal file path, not the `summary_id` you originally sent)
 
 **Next steps:**
 - Log error for debugging
@@ -181,20 +296,9 @@ def handle_webhook(request):
     ...
 ```
 
-### Retry Policy
+### Delivery
 
-AI Endurance implements the following retry policy:
-
-1. Initial attempt
-2. Retry after 30 seconds if failed
-3. Retry after 2 minutes if failed
-4. Retry after 10 minutes if failed
-5. Mark as failed and log
-
-**Expected responses:**
-- `200 OK`: Webhook processed successfully
-- `4xx`: Client error, no retry
-- `5xx`: Server error, will retry
+Webhooks are sent as a single `POST` request. There is currently no automatic retry — if your endpoint is unreachable or returns an error, the webhook will not be re-sent. Make sure your endpoint is reliable and returns `200 OK` promptly.
 
 ## Implementation Example
 

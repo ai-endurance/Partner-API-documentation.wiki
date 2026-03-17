@@ -203,7 +203,7 @@ Generate workout using GPT-4:
     "Anaerobic": null
   },
   "text_array": ["hard tempo workout"],
-  "gptw_history_pk": null
+  "gptw_pk_history": null
 }
 ```
 
@@ -259,9 +259,6 @@ Content-Type: application/json
 Standard response headers:
 ```http
 Content-Type: application/json
-X-Request-ID: unique_request_id
-X-Rate-Limit-Remaining: 950
-X-Rate-Limit-Reset: 1234567890
 ```
 
 ## Best Practices

@@ -42,7 +42,7 @@ Response:
   "id": "notif_456",
   "identifier": "update_zones_alpha_Ride",
   "title": "Zone Update Recommended",
-  "text": "Based on your recent DFA alpha 1 measurements, we recommend updating your cycling zones.",
+  "description": "Based on your recent DFA alpha 1 measurements, we recommend updating your cycling zones.",
   "data_json": {
     "Endurance": 200,
     "Tempo": 220,
@@ -248,7 +248,7 @@ class NotificationHandler:
         # Present to user (pseudo-code)
         user_response = present_to_user(
             title=notification['title'],
-            text=notification['text'],
+            text=notification['description'],
             data=notification['data_json']
         )
         

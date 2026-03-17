@@ -133,7 +133,7 @@ Generate workouts using natural language descriptions.
 | `units` | string | Yes | "Metric" or "Imperial" |
 | `zones` | object | Yes | Training zones |
 | `text_array` | array | Yes | List of prompt instructions |
-| `gptw_history_pk` | string/null | No | Previous conversation ID for threading |
+| `gptw_pk_history` | string/null | No | Previous conversation ID for threading |
 
 ### Example Request
 
@@ -154,7 +154,7 @@ curl -X POST https://aiendurance.xyz/api/gpt_workout/ \
       "Anaerobic": null
     },
     "text_array": ["hard tempo workout with short intervals"],
-    "gptw_history_pk": null
+    "gptw_pk_history": null
   }'
 ```
 
@@ -166,7 +166,7 @@ Similar to ESS workout with additional fields:
 {
   // ... same fields as ESS workout ...
   "text_array": ["hard tempo workout with short intervals"],
-  "gptw_history_pk": "1234"  // Use for conversation threading
+  "gptw_pk_history": "1234"  // Use for conversation threading
 }
 ```
 
@@ -179,7 +179,7 @@ The GPT workout generator supports iterative refinement through conversation thr
 ```json
 {
   "text_array": ["hard tempo workout"],
-  "gptw_history_pk": null
+  "gptw_pk_history": null
 }
 ```
 
@@ -188,7 +188,7 @@ The GPT workout generator supports iterative refinement through conversation thr
 ```json
 {
   "text_array": ["hard tempo workout", "with shorter intervals"],
-  "gptw_history_pk": "1234"  // From previous response
+  "gptw_pk_history": "1234"  // From previous response
 }
 ```
 
@@ -395,7 +395,7 @@ function useWorkoutGenerator() {
           units: 'Metric',
           zones: zones,
           text_array: [prompt],
-          gptw_history_pk: null
+          gptw_pk_history: null
         })
       });
       

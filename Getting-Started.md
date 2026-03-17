@@ -156,8 +156,10 @@ Let's create a user profile as your first API call:
 
 ## Rate Limits
 
-- Standard rate limit: 1000 requests per hour
-- Bulk operations: Contact support for higher limits
+- General partner endpoints: 1000 requests per hour
+- Task partner endpoint (`/task_partner/`): 500 requests per hour
+- FIT file ping endpoint (`/fit_partner_ping/`): 1000 requests per minute
+- GPT workout endpoint: 10 requests per day
 
 ## Error Handling
 
