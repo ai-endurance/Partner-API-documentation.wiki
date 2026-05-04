@@ -156,10 +156,14 @@ Let's create a user profile as your first API call:
 
 ## Rate Limits
 
+All limits are per-user (scoped by the AI Endurance user the request acts on, identified via `PARTNER-ID` + `user_id`).
+
 - General partner endpoints: 1000 requests per hour
-- Task partner endpoint (`/task_partner/`): 500 requests per hour
+- Task partner endpoint (`/task_partner/`): 5000 requests per hour
 - FIT file ping endpoint (`/fit_partner_ping/`): 1000 requests per minute
 - GPT workout endpoint: 10 requests per day
+
+The `/task_partner/` limit is sized to comfortably support recovery-history backfill: a 60-day Oura import sends 60 sequential POSTs and stays well under the throttle. If you need to backfill across many users in parallel, pace requests at ≤ 10/sec per user to leave headroom.
 
 ## Error Handling
 

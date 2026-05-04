@@ -260,7 +260,7 @@ See [User Notifications](User-Notifications) for detailed notification handling.
 
 ### Recovery Model Ready
 
-Sent when recovery calculations are updated.
+Sent when the recovery model has been recomputed.
 
 ```json
 {
@@ -272,12 +272,39 @@ Sent when recovery calculations are updated.
 ```
 
 **When triggered:**
-- After daily check-in data processing
+- After a recent recovery check-in is ingested (within the last 2 days)
 - Following significant training load changes
+
+**Important:** `recovery_model_ready` is **not** the terminal event for a check-in — a `notification_created` event may follow if AIE decides to propose an adaptation. Wait on `recovery_evaluation_complete` (below) to know AIE has finished evaluating.
 
 **Next steps:**
 - Fetch recovery scores from `/recovery_model_partner/?user=123`
 - Update workout recommendations if needed
+
+### Recovery Evaluation Complete
+
+Sent at the end of every recovery model evaluation, after `recovery_model_ready` and any `notification_created` events triggered by the same check-in. This is the **terminal event** for the recovery flow — once you receive it, no further events are coming for this evaluation.
+
+```json
+{
+  "eventType": "recovery_evaluation_complete",
+  "userId": "user_123",
+  "eventId": "evt_xyz234"
+}
+```
+
+**When triggered:**
+- After every full recovery evaluation (i.e. whenever AIE recomputes the recovery model and runs the readiness check)
+
+**Use case:**
+- Wait on this event to know AIE has finished evaluating a submitted check-in. If no `notification_created` arrived between the check-in submission and this event, AIE has determined no adaptation is needed — training should proceed as planned.
+
+**Recovery check-in lifecycle (typical order):**
+1. Partner POSTs to `/task_partner/` with `do_receive_recovery_data: true`
+2. AIE may emit `recovery_model_ready` (model recomputed)
+3. AIE may emit `notification_created` (e.g. `identifier=not_recovered`) if adaptation is proposed
+4. AIE always emits `recovery_evaluation_complete` (terminal event)
+5. On user accept, partner echoes `data_json` back to `/task_partner/` with the matching `do_*` action
 
 ## Webhook Security
 

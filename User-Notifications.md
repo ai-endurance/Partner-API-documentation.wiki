@@ -350,6 +350,32 @@ Medium priority (show soon):
    - Test workout deletion
    - Verify plan adjustments
 
+## Recovery Check-in Lifecycle
+
+Recovery check-ins drive a specific webhook sequence that partners can rely on for synchronization:
+
+1. **Partner submits a check-in** via `POST /task_partner/` with `do_receive_recovery_data: true`. For dates within the last 2 days AIE recomputes the recovery model and runs the readiness evaluation; for older dates AIE just stores the metric.
+2. **`recovery_model_ready`** (optional) — fired when the recovery model is recomputed.
+3. **`notification_created`** (optional) — fired only if AIE proposes an adaptation. The most common identifier in this flow is `not_recovered` (skip today's workout); zone-update identifiers can also fire here.
+4. **`recovery_evaluation_complete`** (always) — terminal event for the check-in. Once received, no further events are coming for this evaluation.
+
+If the partner sees `recovery_evaluation_complete` without an intervening `notification_created`, AIE has determined no adaptation is needed and training should proceed as planned.
+
+### Acting on a `not_recovered` proposal
+
+When the partner's user accepts the proposal, echo the notification's `data_json` back to AIE:
+
+```bash
+POST /task_partner/
+{
+  "do_skip_workout": true,
+  "user_id": "user_123",
+  "workout_pk": "<to_delete.to_delete_pk from data_json>"
+}
+```
+
+AIE never auto-applies adaptations — every proposal requires explicit partner confirmation via `/task_partner/`.
+
 ### Debugging Tips
 
 - Log all notification webhooks

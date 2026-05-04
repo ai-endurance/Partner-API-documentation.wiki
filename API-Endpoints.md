@@ -36,7 +36,7 @@ These endpoints are fully documented in the ReDoc interface at [https://aiendura
 | Endpoint | Method | Description |
 |----------|--------|-------------|
 | `/recovery_model_partner/` | GET | Recovery model data |
-| `/recovery_metric_partner/` | GET | Recovery metrics |
+| `/recovery_metric_partner/` | GET | Recovery metrics (read-only — submit new metrics via `/task_partner/` with `do_receive_recovery_data: true`) |
 | `/notification_partner/` | GET | User notifications |
 
 ## Filtering Options
@@ -166,6 +166,12 @@ Execute various tasks for user management:
   "user_id": "user_123"
 }
 ```
+
+To submit historical recovery metrics in bulk (e.g. when a user just connected a wearable), send one POST per calendar date in chronological order. AIE deduplicates same-day metrics by taking `min(rmssd)` and `min(resting_hr)` across all rows for that day, so re-submitting the same date is safe and idempotent at the model-fitting layer.
+
+For dates older than 2 days, AIE stores the metric without recomputing the recovery model, so backfilling is cheap. Recent dates trigger a full recovery evaluation and the corresponding webhook chain (`recovery_model_ready` → optional `notification_created` → terminal `recovery_evaluation_complete`).
+
+**Rate limit:** `/task_partner/` is throttled at **5000 requests/hour per user**.
 
 ### Workout Generators
 
