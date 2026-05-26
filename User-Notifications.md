@@ -96,10 +96,25 @@ POST /task_partner/
 }
 ```
 
-**Implementation:**
-- Requires PATCH to both `/usercore_partner/` zones fields
-- Updates affect all future workouts
-- Historical data remains unchanged
+**Implementation (zone updates do _not_ use `do_adapt_plan`):**
+
+On accept, apply the proposed zones in two steps:
+
+1. PATCH the new zones onto the user, preserving other disciplines:
+   ```bash
+   PATCH /usercore_partner/{user_id}/
+   { "zones": { "Ride": { "Endurance": 200, "Tempo": 220, "Threshold": 250, "VO2Max": 270, "Anaerobic": null }, "Run": { ... } } }
+   ```
+2. Trigger a recompute of the future workouts against the new zones:
+   ```bash
+   POST /task_partner/
+   { "update_zones": true, "user_id": "user_123" }
+   ```
+
+AI Endurance then recomputes the future workouts and emits an
+[`update_zones_complete`](Webhooks-and-Events#update-zones-complete) webhook (with
+`planId`) when finished — refetch the workouts at that point. Updates affect all
+future workouts; historical data remains unchanged.
 
 ### Not On Track - New Plan
 

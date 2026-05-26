@@ -258,6 +258,28 @@ Sent when AI Endurance creates a user notification requiring action.
 
 See [User Notifications](User-Notifications) for detailed notification handling.
 
+### Update Zones Complete
+
+Sent after AI Endurance finishes recomputing a user's future workouts following an accepted training-zone update.
+
+```json
+{
+  "eventType": "update_zones_complete",
+  "userId": "user_123",
+  "planId": 456,
+  "eventId": "evt_uvw567"
+}
+```
+
+**Fields:**
+- `planId`: The ID of the training plan whose future workouts were recomputed (or `null` if the user has no plan)
+
+**When triggered:**
+- After an `update_zones` task completes — i.e. after you PATCH new zones to `/usercore_partner/` and POST `/task_partner/` with `update_zones: true` (see [Zone Updates](User-Notifications#zone-updates))
+
+**Next steps:**
+- Refetch the recomputed workouts: `GET /future_workout_static_partner/?plan=456` (using the `planId` from the webhook)
+
 ### Recovery Model Ready
 
 Sent when the recovery model has been recomputed.
