@@ -81,9 +81,9 @@ POST /task_partner/
 
 ### Zone Updates
 
-**Identifiers:** `update_zones_alpha_Ride`, `update_zones_alpha_Run`
+**Identifiers:** `update_zones_alpha_Ride`, `update_zones_alpha_Run`, `update_zones_test_Ride`, `update_zones_test_Run`
 
-**Purpose:** Recommend training zone updates based on DFA alpha 1 measurements
+**Purpose:** Recommend updated training zones. The `alpha_*` variants are derived from the user's DFA alpha 1 (HRV) data; the `test_*` variants are derived from a detected FTP/threshold test. The `test_*` variant takes precedence — when both an `alpha_*` and a `test_*` update exist for the same discipline (`Ride` or `Run`), present only the `test_*` one. Both variants share the same `data_json` shape and accept flow below.
 
 **Example data_json:**
 ```json
@@ -181,6 +181,37 @@ future workouts; historical data remains unchanged.
 - Swaps two workouts in the plan
 - Maintains weekly training load
 - Preserves key sessions near goal event
+
+### Too Much Interval Work
+
+**Identifier:** `too_much_interval_work`
+
+**Purpose:** The athlete has done substantially more high-intensity interval work than the plan called for while still having endurance volume to spare. AI Endurance proposes replacing an upcoming interval session with an endurance session.
+
+**Example data_json:**
+```json
+{
+  "to_delete": {
+    "to_delete_pk": "workout_123"
+  },
+  "to_create": {
+    "act_type": "Ride",
+    "date": "2024-01-15",
+    "duration": 3600
+  }
+}
+```
+
+**User message example:**
+> "You've been doing a lot of interval work lately. We recommend swapping an upcoming interval session for endurance."
+
+**Implementation:**
+- On accept, echo the `data_json` back via `do_adapt_plan` (same flow as `not_recovered`). AI Endurance's adapt-plan dispatcher routes on the `to_delete`/`to_create` blocks present in the blob:
+  ```bash
+  POST /task_partner/
+  { "do_adapt_plan": true, "user_id": "user_123", "to_delete": { ... }, "to_create": { ... } }
+  ```
+- Replaces the targeted interval workout with the proposed endurance workout; historical data remains unchanged.
 
 ## Implementation Examples
 
@@ -337,10 +368,11 @@ class NotificationHandler:
 
 High priority (show immediately):
 - `not_recovered` - Safety concern
-- `update_zones_alpha_*` - Performance impact
+- `update_zones_*` - Performance impact
 
 Medium priority (show soon):
 - `missed_workout` - Plan adjustment
+- `too_much_interval_work` - Plan adjustment
 - `not_on_track_new_plan` - Major change
 
 ## Testing
