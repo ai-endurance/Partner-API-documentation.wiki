@@ -280,6 +280,29 @@ Sent after AI Endurance finishes recomputing a user's future workouts following 
 **Next steps:**
 - Refetch the recomputed workouts: `GET /future_workout_static_partner/?plan=456` (using the `planId` from the webhook)
 
+### Reset Zones Complete
+
+Sent after AI Endurance **re-detects** a user's training zones from its own data and rebuilds their future workouts, following a `do_reset_zones` request.
+
+```json
+{
+  "eventType": "reset_zones_complete",
+  "userId": "user_123",
+  "planId": 456,
+  "eventId": "evt_uvw568"
+}
+```
+
+**Fields:**
+- `planId`: The ID of the training plan whose future workouts were recomputed (or `null` if the user has no plan)
+
+**When triggered:**
+- After a `do_reset_zones` task completes — i.e. after you POST `/task_partner/` with `do_reset_zones: true` (typically when a user switches their zone source back to AI Endurance-detected)
+
+**Next steps:**
+- Refetch the freshly-detected zones: `GET /usercore_partner/{user_id}/` (the zones AIE re-detected differ from any manual zones you previously supplied)
+- Refetch the recomputed workouts: `GET /future_workout_static_partner/?plan=456` (using the `planId` from the webhook)
+
 ### Recovery Model Ready
 
 Sent when the recovery model has been recomputed.

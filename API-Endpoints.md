@@ -152,6 +152,26 @@ Execute various tasks for user management:
 }
 ```
 
+**Recompute Workouts After a Zone Change:**
+```json
+{
+  "update_zones": true,
+  "user_id": "user_123"
+}
+```
+
+Use after you PATCH new training zones to `/usercore_partner/{user_id}/` (e.g. the user entered their own zones). AIE recomputes the user's future workouts against the zones you supplied and fires the [`update_zones_complete`](Webhooks-and-Events#update-zones-complete) webhook when done, so you can refetch them.
+
+**Reset Zones to AI Endurance Detection:**
+```json
+{
+  "do_reset_zones": true,
+  "user_id": "user_123"
+}
+```
+
+Asks AIE to **re-detect** the user's training zones from its own data — discarding any partner-supplied (manual) zones — and rebuild their future workouts. Use this when a user switches their zone source back to AI Endurance. AIE fires the [`reset_zones_complete`](Webhooks-and-Events#reset-zones-complete) webhook when done; refetch both the freshly-detected zones (`GET /usercore_partner/{user_id}/`) and the recomputed workouts.
+
 **Send Recovery Data:**
 ```json
 {
