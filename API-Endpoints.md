@@ -20,7 +20,7 @@ These endpoints are fully documented in the ReDoc interface at [https://aiendura
 | `/availability_week_partner/` | GET, POST, PATCH | Weekly training availability |
 | `/availability_day_partner/` | GET, POST, PATCH | Daily training availability |
 | `/training_plan_partner/` | GET, POST, PATCH | Training plan management |
-| `/future_workout_static_partner/` | GET | Future workout details |
+| `/future_workout_static_partner/` | GET | Future workout details (read-only — reschedule a workout via `/task_partner/` with `do_change_workout_date: true`) |
 | `/recovery_prediction_partner/` | GET | Recovery predictions |
 
 ### Activity Detail Endpoints
@@ -141,6 +141,37 @@ Execute various tasks for user management:
   "user_id": "user_123",
   "workout_pk": "workout_456"
 }
+```
+
+**Change Workout Date:**
+```json
+{
+  "do_change_workout_date": true,
+  "user_id": "user_123",
+  "workout_pk": "workout_456",
+  "workout_date": "2024-12-25"
+}
+```
+
+Moves a planned (future) workout to a new day. `workout_date` is a `YYYY-MM-DD` calendar date; the workout is anchored at noon UTC on that day. AIE validates the move against the user's goal events and, on success, reorders the affected days and recomputes the nutrition model and downstream workout files.
+
+Unlike the other `/task_partner/` actions (which queue work and return `200` immediately), this action is processed **synchronously** and returns the outcome so you can surface it to the user — for example, reverting a drag-and-drop when the move is rejected. The JSON response body carries a machine-readable `code`:
+
+| HTTP | `code` | Meaning |
+|------|--------|---------|
+| 200 | `OK` | Move applied. `changed` is `true`, or `false` when the workout was already on that date. |
+| 400 | `INVALID_DATE` | `workout_date` is missing or not a real calendar date. |
+| 404 | `WORKOUT_NOT_FOUND` | No such future workout for this user (e.g. it was replanned). |
+| 409 | `GOAL_EVENT_CONFLICT` | The target date is one of the user's goal events. |
+
+Success response:
+```json
+{ "code": "OK", "changed": true, "message": "Workout Schedule updated" }
+```
+
+Conflict response (HTTP 409):
+```json
+{ "code": "GOAL_EVENT_CONFLICT", "message": "Cannot move workout to 2024-12-25 - conflicts with FTP goal event" }
 ```
 
 **Adaptive Plan Adjustment:**
