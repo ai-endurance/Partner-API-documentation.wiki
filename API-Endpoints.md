@@ -193,6 +193,39 @@ For dates older than 2 days, AIE stores the metric without recomputing the recov
 
 **Rate limit:** `/task_partner/` is throttled at **5000 requests/hour per user**.
 
+### Recovery Model
+
+#### `/recovery_model_partner/` (GET)
+
+Returns the user's recovery model (one per user, so filtering by user yields a
+0- or 1-element list). Each result carries several parallel-array payloads
+where every array is index-aligned to `date`:
+
+| Field | Contents |
+|-------|----------|
+| `data` | Cardio recovery dict: `date`, `recovery` (0–100 score), `r_a1`, `r_rMSSD`, `r_hr_rest`, plus raw `rMSSD` / `hr_rest`. |
+| `data_detail` | Superset of `data` that additionally carries the baseline and normal bands used to draw recovery trend charts (see below). |
+| `data_ortho_ride` | Cycling orthopedic ("muscular") recovery dict: `date`, `recovery`, `driving_recovery`. |
+| `last_recovery_computed` | Timestamp of the most recent recovery evaluation. |
+
+**`data_detail` fields** — for both the rMSSD and resting-HR metrics, the
+payload provides the raw daily value, a baseline series, and the mean /
+standard deviation of the "normal" range:
+
+| Field | Meaning |
+|-------|---------|
+| `date` | Calendar dates (`YYYY-MM-DD`), the shared x-axis. |
+| `rMSSD` / `hr_rest` | Raw daily value (null on unmeasured days). |
+| `rMSSD_baseline` / `hr_rest_baseline` | Smoothed baseline (trend line). |
+| `rMSSD_normal` / `hr_rest_normal` | Centre of the normal range. |
+| `rMSSD_normal_std` / `hr_rest_normal_std` | Std-dev of the normal range; a "normal" band spans `normal ± normal_std`. |
+| `r_rMSSD` / `r_hr_rest` | Per-metric recovery score (0–100). |
+
+Arrays may contain `null` on days a metric was not measured; treat
+`data_detail` as authoritative for charting and `data` as a lighter summary.
+The model is refreshed on every recovery evaluation and announced via the
+[`recovery_model_ready`](Webhooks-and-Events#recovery-model-ready) webhook.
+
 ### Workout Generators
 
 #### `/ess_workout/` (POST)

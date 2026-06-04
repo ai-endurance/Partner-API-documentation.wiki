@@ -324,6 +324,7 @@ Sent when the recovery model has been recomputed.
 
 **Next steps:**
 - Fetch recovery scores from `/recovery_model_partner/?user=123`
+- For trend charts, read the per-day rMSSD / resting-HR series and their baseline/normal bands from that response's [`data_detail`](API-Endpoints#recovery-model) payload
 - Update workout recommendations if needed
 
 ### Recovery Evaluation Complete
