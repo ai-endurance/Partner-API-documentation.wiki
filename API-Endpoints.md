@@ -174,6 +174,20 @@ Conflict response (HTTP 409):
 { "code": "GOAL_EVENT_CONFLICT", "message": "Cannot move workout to 2024-12-25 - conflicts with FTP goal event" }
 ```
 
+**Delete Activity:**
+```json
+{
+  "do_delete_activity": true,
+  "user_id": "user_123",
+  "summary_id": "garmin_summary_123",
+  "act_type": "Ride"
+}
+```
+
+Deletes a recorded activity you previously uploaded, identified by the `summary_id` you sent for it on `/fit_partner_ping/`. Use this when the user deletes the activity, or when it should no longer count toward training load (e.g. it was logged on an e-bike). After removing the activity AIE refreshes the user's recovery, plan progress and nutrition, and retrains the user's model — a delete has no FIT-import event to trigger that re-fit, so it is done here.
+
+`act_type` selects which activity to look in — one of `Ride` (default), `Run`, `Swim` or `Other`; omit it for rides. Idempotent: a `summary_id` with no matching activity (for example one that was never uploaded) is a no-op and still returns `200`.
+
 **Adaptive Plan Adjustment:**
 ```json
 {
