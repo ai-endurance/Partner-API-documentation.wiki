@@ -303,6 +303,30 @@ Sent after AI Endurance **re-detects** a user's training zones from its own data
 - Refetch the freshly-detected zones: `GET /usercore_partner/{user_id}/` (the zones AIE re-detected differ from any manual zones you previously supplied)
 - Refetch the recomputed workouts: `GET /future_workout_static_partner/?plan=456` (using the `planId` from the webhook)
 
+### Adapt Plan Complete
+
+Sent after AI Endurance finishes applying a plan adaptation the user accepted (e.g. an `not_recovered` or `too_much_interval_work` notification — see [User Notifications](User-Notifications)).
+
+```json
+{
+  "eventType": "adapt_plan_complete",
+  "userId": "user_123",
+  "planId": 456,
+  "eventId": "evt_uvw569"
+}
+```
+
+**Fields:**
+- `planId`: The ID of the training plan whose future workouts were recomputed (or `null` if the user has no plan)
+
+**When triggered:**
+- After a `do_adapt_plan` task completes — i.e. after you POST `/task_partner/` with `do_adapt_plan: true` (the accept action for adapt-plan notifications)
+
+**Important:** `do_adapt_plan` is processed **asynchronously** — the `POST /task_partner/` returns `200` as soon as the request is queued, *before* the workouts are recomputed. Do **not** refetch workouts on the POST response; wait for this event. If the request cannot be applied (e.g. the referenced workout no longer exists), no `adapt_plan_complete` is sent.
+
+**Next steps:**
+- Refetch the recomputed workouts: `GET /future_workout_static_partner/?plan=456` (using the `planId` from the webhook)
+
 ### Recovery Model Ready
 
 Sent when the recovery model has been recomputed.

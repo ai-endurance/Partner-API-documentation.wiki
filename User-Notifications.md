@@ -172,8 +172,12 @@ future workouts; historical data remains unchanged.
 > "Your recovery metrics suggest you need more rest. We recommend skipping today's workout."
 
 **Implementation:**
-- Removes specified workout from plan
-- May trigger plan rebalancing
+- On accept, echo the `data_json` back via `do_adapt_plan`:
+  ```bash
+  POST /task_partner/
+  { "do_adapt_plan": true, "user_id": "user_123", "to_delete": { "to_delete_pk": "workout_123" } }
+  ```
+- `do_adapt_plan` is applied **asynchronously**. AI Endurance removes the workout, rebalances the plan, and emits an [`adapt_plan_complete`](Webhooks-and-Events#adapt-plan-complete) webhook (with `planId`) when finished — refetch the workouts then, **not** on the POST response.
 - Based on HRV, resting HR, and soreness data
 
 ### Missed Workout
@@ -230,6 +234,7 @@ future workouts; historical data remains unchanged.
   { "do_adapt_plan": true, "user_id": "user_123", "to_delete": { ... }, "to_create": { ... } }
   ```
 - Replaces the targeted interval workout with the proposed endurance workout; historical data remains unchanged.
+- Like `not_recovered`, `do_adapt_plan` is applied **asynchronously** — AI Endurance emits an [`adapt_plan_complete`](Webhooks-and-Events#adapt-plan-complete) webhook (with `planId`) once the workouts are recomputed; refetch them then, not on the POST response.
 
 ## Implementation Examples
 
