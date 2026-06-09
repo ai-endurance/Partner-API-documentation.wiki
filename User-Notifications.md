@@ -2,6 +2,24 @@
 
 AI Endurance generates notifications for important training adaptations that require user confirmation. This ensures athletes remain in control of their training plans while benefiting from AI-driven insights.
 
+## Notification Lifecycle & Deduplication
+
+Each notification carries an `accepted` field that tracks its state:
+
+- `null` — pending (awaiting the user's decision)
+- `true` — accepted
+- `false` — declined
+
+AI Endurance keeps **at most one live (`accepted=null`) notification per `identifier` per user**. When a newer proposal of the same type arises, AIE deletes the prior pending one and creates a new one — it emits a `notification_created` event for the **new** notification only, and **no deletion or cancellation event** for the old one.
+
+Partners should therefore:
+
+1. **Show only `accepted=null` notifications** — already-actioned ones are terminal and not relevant to display.
+2. **Collapse same-type duplicates** — on a new `notification_created`, supersede (hide or remove) any older still-pending notification with the same `identifier`, so the user sees a single, latest proposal per type.
+3. **Treat `accepted != null` as final** — once a notification is accepted or declined, it does not change again.
+
+Skipping step 2 leads to multiple pending notifications of the same type accumulating on the partner side, since AIE never signals the deletion of the superseded ones.
+
 ## Notification Flow
 
 The notification system follows a four-step process:
