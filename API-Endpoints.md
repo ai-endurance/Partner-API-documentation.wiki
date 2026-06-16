@@ -31,6 +31,12 @@ These endpoints are fully documented in the ReDoc interface at [https://aiendura
 | `/running_activity_detail_partner/` | GET | Running activity details |
 | `/swimming_activity_detail_partner/` | GET | Swimming activity details |
 
+The cycling activity detail response includes `power_is_from_hr`. AI Endurance
+sets it `true` when the power is non-measured — either derived by its own
+power-from-heart-rate model, or when an upload declared its power estimated
+(`power_is_estimated` / `use_source_power`). Read it back to confirm how AIE
+classified an activity's power.
+
 ### Recovery & Metrics Endpoints
 
 | Endpoint | Method | Description |
@@ -86,10 +92,22 @@ Submit FIT file metadata for processing:
     "overwrite_mode": false,
     "start_time_in_seconds": "1234567890",
     "callback_url": "https://example.com/fit/download/123",
-    "summary_id": "garmin_summary_123"
+    "summary_id": "garmin_summary_123",
+    "power_is_estimated": false,
+    "use_source_power": false
   }]
 }
 ```
+
+**Optional power-source fields** (both default `false`; omit them to keep the
+existing behaviour — they are backward-compatible additions):
+
+- `power_is_estimated` — set `true` when the activity's power is an estimate
+  (e.g. derived from speed/heart rate) rather than from a power meter.
+- `use_source_power` — set `true` to tell AI Endurance to use the uploaded power
+  as-is instead of deriving power from heart rate. Send together with
+  `power_is_estimated` to have AIE keep your estimated power but treat it as
+  non-measured (excluded from power-meter-only analyses such as the power curve).
 
 **`callback_url` options:**
 - A download URL: `"callback_url": "https://example.com/fit/download/123"`
