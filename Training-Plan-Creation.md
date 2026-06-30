@@ -80,7 +80,7 @@ Training plan creation involves multiple API calls to set up:
 
 ```json
 {
-  "day_int": 1,  // 1=Monday, 7=Sunday
+  "day_int": 0,  // 0=Monday, 6=Sunday
   "act_type": "Run",
   "hours": 2.5,
   "user": 12345,
@@ -218,7 +218,7 @@ curl -X POST https://aiendurance.xyz/api/availability_day_partner/ \
   -H "Authorization: Bearer your_api_key" \
   -H "Content-Type: application/json" \
   -d '{
-    "day_int": 1,
+    "day_int": 0,
     "act_type": "Run",
     "hours": 2,
     "user": 12345,
