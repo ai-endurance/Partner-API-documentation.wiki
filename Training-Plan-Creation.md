@@ -70,11 +70,17 @@ Training plan creation involves multiple API calls to set up:
 
 ### 4. Weekly Availability (`/availability_week_partner/`)
 
+Related fields are hyperlinks, not bare IDs (the API uses hyperlinked
+serializers). Reference the user by their usercore URL:
+
 ```json
 {
-  "user": 12345
+  "user": "https://aiendurance.xyz/api/usercore/12345/"
 }
 ```
+
+The response includes the created week's `url`; use it as the
+`availability_week` reference below.
 
 ### 5. Daily Availability (`/availability_day_partner/`)
 
@@ -83,10 +89,24 @@ Training plan creation involves multiple API calls to set up:
   "day_int": 0,  // 0=Monday, 6=Sunday
   "act_type": "Run",
   "hours": 2.5,
-  "user": 12345,
-  "availability_week": 901  // availability_week ID
+  "user": "https://aiendurance.xyz/api/usercore/12345/",
+  "availability_week": "https://aiendurance.xyz/api/availability_week/901/"
 }
 ```
+
+> **Submit a complete week.** Plan generation only uses an availability week
+> that covers **every weekday for every discipline** — i.e. 7 days ×
+> `{Ride, Run, Swim, Strength_Other}` = **28 day rows** (a 21-row
+> Ride/Run/Swim week is also accepted). An incomplete week is treated as
+> inconsistent and dropped, and the planner falls back to default
+> (all-days-available) availability. For a single-sport athlete, send the full
+> grid and set the unused disciplines to `0` hours.
+
+> **`hours: 0` vs blocked days.** A day at `0` hours is respected for normal
+> training (no workouts are placed there), but it is **not** an absolute block:
+> during the taper (the final days before a goal event) the planner may still
+> place race-prep workouts on a 0-hour day. To hard-block a date so nothing is
+> ever scheduled on it (taper included), use `/blocked_day_partner/` instead.
 
 ## Optional Parameters
 
@@ -207,7 +227,7 @@ curl -X POST https://aiendurance.xyz/api/availability_week_partner/ \
   -H "Authorization: Bearer your_api_key" \
   -H "Content-Type: application/json" \
   -d '{
-    "user": 12345
+    "user": "https://aiendurance.xyz/api/usercore/12345/"
   }'
 ```
 
@@ -221,8 +241,8 @@ curl -X POST https://aiendurance.xyz/api/availability_day_partner/ \
     "day_int": 0,
     "act_type": "Run",
     "hours": 2,
-    "user": 12345,
-    "availability_week": 901
+    "user": "https://aiendurance.xyz/api/usercore/12345/",
+    "availability_week": "https://aiendurance.xyz/api/availability_week/901/"
   }'
 ```
 
