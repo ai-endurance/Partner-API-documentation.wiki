@@ -68,6 +68,51 @@ Training plan creation involves multiple API calls to set up:
 }
 ```
 
+### 3b. Secondary Goal Events (`/secondary_goal_event_partner/`)
+
+Optional B/C-priority events (e.g. tune-up races) that hang off the primary goal
+event. FK fields are hyperlinks to the **first-party** routes (not `_partner`):
+reference the primary via `/api/goal_event/<id>/` and the user via
+`/api/usercore/<id>/`. The response `url` is the first-party
+`/api/secondary_goal_event/<id>/`.
+
+```json
+{
+  "event_type": "FTP",
+  "event_date": "2025-08-01",
+  "priority": "B",              // "B" or "C" ("A" is the primary)
+  "custom_name": "Tune-up race",
+  "user": "https://aiendurance.xyz/api/usercore/12345/",
+  "goal_event": "https://aiendurance.xyz/api/goal_event/678/"
+}
+```
+
+Predictions attach via `/secondary_prediction_partner/`, whose `goal_event` is
+the secondary's first-party URL:
+
+```json
+{
+  "discipline": "FTP",
+  "weight": 0.5,
+  "user": "https://aiendurance.xyz/api/usercore/12345/",
+  "goal_event": "https://aiendurance.xyz/api/secondary_goal_event/901/"
+}
+```
+
+Delete a secondary with `DELETE /secondary_goal_event_partner/<id>/`; its
+prediction is removed by cascade. Secondaries hang off the current primary —
+replacing the primary orphans old secondaries (only those under the latest
+primary are planned).
+
+> **The API does not validate secondary-event dates — the partner must.** The
+> backend accepts any date. Enforce client-side: `priority` is `B` or `C`; the
+> date is in the future; `B` ≤ ~16 months out, `C` effectively unlimited; and no
+> secondary within the 14 days before the primary (its taper window).
+
+**Plan effect:** a `B` event inserts a mini-taper + recovery ride and clears
+workouts around the date; a `C` event clears just that day (±1). Changes apply on
+the next plan search (`/task_partner/` with `do_find_plan`).
+
 ### 4. Weekly Availability (`/availability_week_partner/`)
 
 Related fields are hyperlinks, not bare IDs (the API uses hyperlinked

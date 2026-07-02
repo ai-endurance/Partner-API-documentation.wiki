@@ -17,6 +17,8 @@ These endpoints are fully documented in the ReDoc interface at [https://aiendura
 | `/usercore_partner/` | GET, POST, PATCH | User profile management |
 | `/goal_event_partner/` | GET, POST, PATCH | Goal event configuration |
 | `/prediction_partner/` | GET, POST, PATCH | Performance predictions |
+| `/secondary_goal_event_partner/` | GET, POST, DELETE | Secondary (B/C) goal events |
+| `/secondary_prediction_partner/` | GET, POST, DELETE | Secondary-event predictions |
 | `/availability_week_partner/` | GET, POST, PATCH | Weekly training availability |
 | `/availability_day_partner/` | GET, POST, PATCH | Daily training availability |
 | `/training_plan_partner/` | GET, POST, PATCH | Training plan management |
