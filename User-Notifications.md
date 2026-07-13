@@ -20,6 +20,10 @@ Partners should therefore:
 
 Skipping step 2 leads to multiple pending notifications of the same type accumulating on the partner side, since AIE never signals the deletion of the superseded ones.
 
+> **Exception — `promote_post_a_b_event`.** This is the one identifier where more than one live notification per user is expected. After the primary (A) event passes, AIE raises one proposal **per eligible upcoming B event**, so several can be pending at once under the same passed A. For this type, deduplicate on the proposed B event (`data_json.promote_secondary_goal_event_id`), **not** on the `identifier`. Two additional behaviours are specific to it:
+> - When the user accepts one proposal, AIE promotes that B and **deletes the remaining pending `promote_post_a_b_event` proposals for the same passed A** — again with no deletion event. Collapse those siblings locally on accept.
+> - Pending or declined proposals are cleaned up after roughly 7 days and may be **re-created later for the same B under a new notification id**; deduplicating on the B event (above) keeps that from showing as a duplicate.
+
 ## Notification Flow
 
 The notification system follows a four-step process:
@@ -236,6 +240,42 @@ future workouts; historical data remains unchanged.
 - Replaces the targeted interval workout with the proposed endurance workout; historical data remains unchanged.
 - Like `not_recovered`, `do_adapt_plan` is applied **asynchronously** — AI Endurance emits an [`adapt_plan_complete`](Webhooks-and-Events#adapt-plan-complete) webhook (with `planId`) once the workouts are recomputed; refetch them then, not on the POST response.
 
+### Promote Post-A B Event
+
+**Identifier:** `promote_post_a_b_event`
+
+**Purpose:** The athlete's primary (A) goal event has passed and an upcoming secondary (B) event is at least 14 days out, so it can become the new A event. AI Endurance proposes promoting that B: on accept it creates a new primary goal event from the B, moves the B's predictions onto it, re-parents the remaining post-A secondary (B/C) events to the new primary, and triggers a full replan. See [Secondary Goal Events](Training-Plan-Creation#3b-secondary-goal-events-secondary_goal_event_partner) for how secondaries relate to the primary.
+
+One proposal is raised **per eligible B event**, so several can be pending at once under the same passed A — deduplicate on `promote_secondary_goal_event_id` (see [Notification Lifecycle & Deduplication](#notification-lifecycle--deduplication)).
+
+**Example data_json:**
+```json
+{
+  "passed_goal_event_id": 123,
+  "promote_secondary_goal_event_id": 456,
+  "promote_secondary_goal_event_date": "2026-08-15",
+  "post_a_secondary_goal_event_ids": [456, 457],
+  "mode": "per_b_event"
+}
+```
+After a successful promotion the notification's `data_json` additionally carries `"processed": true` and `"new_goal_event_id": <pk>` (the pk of the newly created A event) — re-`GET` the notification to read these.
+
+**User message example:**
+> "Your A event on 2026-06-30 has passed. Promote your 2026-08-15 event to your new A event and refresh your plan."
+
+**Implementation:**
+- Unlike the adapt types, do **not** echo `data_json`. Send the notification id back:
+  ```bash
+  POST /task_partner/
+  { "do_promote_post_a_b_event": true, "user_id": "user_123", "notification_id": "notif_456" }
+  ```
+- This action is **synchronous**: AI Endurance holds the response until the promotion has been applied (up to ~60s). Outcomes:
+  - `200` `{ "status": "success", "result": "Post-A promotion complete. New A goal event created with pk=<n>" }`
+  - `400` `{ "status": "error", "message": "FAIL: ..." }` — the promotion did not happen (e.g. the B event no longer exists, or the proposal was already processed).
+  - `404` — no such `promote_post_a_b_event` notification for this partner's `user_id`.
+- After a `200`: re-`GET /notification_partner/<id>/` for `new_goal_event_id`, refetch `GET /goal_event_partner/<new_goal_event_id>/` to mirror the new primary, and remove the sibling `promote_post_a_b_event` proposals for the same passed A locally (AIE has already deleted them server-side, without an event).
+- The replan runs **asynchronously** — wait for the [`find_plan_complete`](Webhooks-and-Events#plan-finding-complete) webhook before refetching workouts, not on the POST response.
+
 ## Implementation Examples
 
 ### React Component
@@ -397,6 +437,7 @@ Medium priority (show soon):
 - `missed_workout` - Plan adjustment
 - `too_much_interval_work` - Plan adjustment
 - `not_on_track_new_plan` - Major change
+- `promote_post_a_b_event` - Major change
 
 ## Testing
 

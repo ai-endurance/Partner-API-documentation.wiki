@@ -194,6 +194,27 @@ Conflict response (HTTP 409):
 { "code": "GOAL_EVENT_CONFLICT", "message": "Cannot move workout to 2024-12-25 - conflicts with FTP goal event" }
 ```
 
+**Promote a Post-A B Event to the New A Event:**
+```json
+{
+  "do_promote_post_a_b_event": true,
+  "user_id": "user_123",
+  "notification_id": "notif_456"
+}
+```
+
+Acts on a [`promote_post_a_b_event`](User-Notifications#promote-post-a-b-event) notification: promotes the secondary (B) event it names to the user's new primary (A) event, re-parents the remaining post-A secondaries, and triggers a replan. Unlike the adapt actions, this one takes the `notification_id` rather than an echoed `data_json`.
+
+Like `do_change_workout_date`, it is processed **synchronously** — AIE holds the response until the promotion has been applied (up to ~60s):
+
+| HTTP | Body | Meaning |
+|------|------|---------|
+| 200 | `{ "status": "success", "result": "Post-A promotion complete. New A goal event created with pk=<n>" }` | Promoted; a new primary goal event was created. |
+| 400 | `{ "status": "error", "message": "FAIL: ..." }` | The promotion did not happen (e.g. the B event no longer exists, or the proposal was already processed). |
+| 404 | — | No such `promote_post_a_b_event` notification for this partner's `user_id`. |
+
+The replan runs asynchronously; wait for the [`find_plan_complete`](Webhooks-and-Events#plan-finding-complete) webhook before refetching workouts. See [Promote Post-A B Event](User-Notifications#promote-post-a-b-event) for the full flow.
+
 **Delete Activity:**
 ```json
 {

@@ -104,6 +104,13 @@ prediction is removed by cascade. Secondaries hang off the current primary —
 replacing the primary orphans old secondaries (only those under the latest
 primary are planned).
 
+Once the primary (A) event passes, AIE proposes promoting each eligible
+upcoming `B` event to become the new A via a
+[`promote_post_a_b_event`](User-Notifications#promote-post-a-b-event)
+notification. Accepting one re-parents the remaining post-A secondaries to the
+new primary automatically, so the orphaning caveat above does not apply to
+promotion.
+
 > **The API does not validate secondary-event dates — the partner must.** The
 > backend accepts any date. Enforce client-side: `priority` is `B` or `C`; the
 > date is in the future; `B` ≤ ~16 months out, `C` effectively unlimited; and no
